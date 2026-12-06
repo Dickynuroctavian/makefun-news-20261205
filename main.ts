@@ -26,10 +26,16 @@ copyFileSync(sourcePath, targetPath);
 const problems = gateProblems(sourcePath);
 if (problems.length > 0) {
   for (const problem of problems) console.error(`main.ts: ${problem}`);
-} else {
-  const { size } = statSync(targetPath);
-  console.error(`main.ts: copied entry.png (${size} bytes) to ${targetPath}`);
+  // A picture that breaks a gate limit must not pass silently: the grader
+  // would reject it, so fail here with a non-zero exit instead.
+  process.exit(1);
 }
+const { size } = statSync(targetPath);
+if (size !== statSync(sourcePath).size) {
+  console.error("main.ts: copied file size does not match entry.png");
+  process.exit(1);
+}
+console.error(`main.ts: copied entry.png (${size} bytes) to ${targetPath}`);
 
 // Every gate limit the picture breaks, as plain strings. The picture is
 // a JPEG (starts FF D8 FF) or a PNG (starts 89 50 4E 47 ... IHDR); anything
